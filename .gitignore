@@ -1,0 +1,21 @@
+# Dependensi & build output
+node_modules
+dist
+build
+.vite
+
+# File rahasia / environment variables
+.env
+.env.*
+!.env.example
+server/.env
+
+# File upload lokal di server
+server/uploads/*
+!server/uploads/.gitkeep
+
+# File log & sistem
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
