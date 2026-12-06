@@ -20,6 +20,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 const CATEGORIES = [
   "Semua",
   "Atasan",
@@ -113,7 +115,7 @@ export default function App() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/settings");
+        const res = await fetch(`${API_URL}/api/settings`);
         const json = await res.json();
         if (json.success && json.data) {
           setStoreSettings(json.data);
@@ -134,9 +136,7 @@ export default function App() {
           params.append("category", selectedCategory);
         if (searchQuery.trim()) params.append("q", searchQuery.trim());
 
-        const res = await fetch(
-          `http://localhost:5000/api/products?${params.toString()}`,
-        );
+        const res = await fetch(`${API_URL}/api/products?${params.toString()}`);
         const json = await res.json();
         if (json.success) {
           setProducts(json.data);
@@ -266,6 +266,7 @@ export default function App() {
     return (
       <AdminDashboard
         darkMode={darkMode}
+        storeSettings={storeSettings}
         onExitAdmin={() => {
           window.history.replaceState(null, "", window.location.pathname);
           setIsAdminView(false);
@@ -522,7 +523,7 @@ export default function App() {
                   <p className="text-xs font-bold">
                     {review.name}{" "}
                     <span className="font-normal opacity-60">
-                      • {review.city}
+                      - {review.city}
                     </span>
                   </p>
                   <p className="text-[11px] text-amber-700 dark:text-amber-500 font-medium">

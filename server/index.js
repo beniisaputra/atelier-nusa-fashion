@@ -81,9 +81,9 @@ const upload = multer({
 // 3. KONEKSI MYSQL & INISIALISASI DATABASE
 // ==========================================
 const dbInit = mysql.createConnection({
-  host: "localhost",
-  user: "root",
-  password: "",
+  host: process.env.DB_HOST || "localhost",
+  user: process.env.DB_USER || "root",
+  password: process.env.DB_PASSWORD || "",
 });
 
 let db;
@@ -99,10 +99,10 @@ dbInit.query("CREATE DATABASE IF NOT EXISTS db_fashion_store", (err) => {
   dbInit.end();
 
   db = mysql.createPool({
-    host: "localhost",
-    user: "root",
-    password: "",
-    database: "db_fashion_store",
+    host: process.env.DB_HOST || "localhost",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+    database: process.env.DB_NAME || "db_fashion_store",
     waitForConnections: true,
     connectionLimit: 10,
   });
@@ -338,12 +338,10 @@ app.post("/api/orders", orderLimiter, (req, res) => {
   const rawItems = Array.isArray(req.body.items) ? req.body.items : [];
 
   if (!cleanName || cleanName.length < 2 || rawItems.length === 0) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Data penerima atau keranjang tidak valid.",
-      });
+    return res.status(400).json({
+      success: false,
+      message: "Data penerima atau keranjang tidak valid.",
+    });
   }
 
   const productIds = rawItems.map((i) => Number(i.id)).filter((id) => id > 0);
@@ -369,12 +367,10 @@ app.post("/api/orders", orderLimiter, (req, res) => {
         const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
 
         if (!dbProd) {
-          return res
-            .status(400)
-            .json({
-              success: false,
-              message: "Salah satu produk tidak ditemukan.",
-            });
+          return res.status(400).json({
+            success: false,
+            message: "Salah satu produk tidak ditemukan.",
+          });
         }
         if (dbProd.stock < qty) {
           return res.status(400).json({
@@ -475,16 +471,15 @@ app.post(
     } = req.body;
 
     if (!name || !category || !price) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Nama, kategori, dan harga wajib diisi.",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "Nama, kategori, dan harga wajib diisi.",
+      });
     }
 
+    const baseUrl = process.env.BASE_URL || `http://localhost:${PORT}`;
     const finalImage = req.file
-      ? `http://localhost:${PORT}/uploads/${req.file.filename}`
+      ? `${baseUrl}/uploads/${req.file.filename}`
       : sanitizeText(imageUrl, 500) ||
         "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80";
 
@@ -537,8 +532,9 @@ app.put(
       stock,
     } = req.body;
 
+    const baseUrl = process.env.BASE_URL || `http://localhost:${PORT}`;
     const finalImage = req.file
-      ? `http://localhost:${PORT}/uploads/${req.file.filename}`
+      ? `${baseUrl}/uploads/${req.file.filename}`
       : sanitizeText(imageUrl, 500);
 
     const sql = `
@@ -570,6 +566,31 @@ app.put(
     );
   },
 );
+
+app.patch("/api/admin/products/:id/stock", checkAdminKey, (req, res) => {
+  const productId = Number(req.params.id);
+  const nextStock = Math.max(0, parseInt(req.body.stock, 10) || 0);
+
+  if (!Number.isInteger(productId) || productId <= 0) {
+    return res
+      .status(400)
+      .json({ success: false, message: "ID produk tidak valid." });
+  }
+
+  db.query(
+    "UPDATE products SET stock = ? WHERE id = ?",
+    [nextStock, productId],
+    (err) => {
+      if (err)
+        return res.status(500).json({ success: false, message: err.message });
+      res.json({
+        success: true,
+        message: "Stok produk diperbarui.",
+        data: { id: productId, stock: nextStock },
+      });
+    },
+  );
+});
 
 app.delete("/api/admin/products/:id", checkAdminKey, (req, res) => {
   db.query(

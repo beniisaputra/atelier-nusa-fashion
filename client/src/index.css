@@ -10,3 +10,20 @@
 .font-editorial {
   font-family: "Playfair Display", Georgia, serif;
 }
+
+@media print {
+  body > *:not(#root) {
+    display: none !important;
+  }
+  #root > *:not(#printable-shipping-label) {
+    display: none !important;
+  }
+  #printable-shipping-label {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #ffffff;
+    color: #000000;
+  }
+}
